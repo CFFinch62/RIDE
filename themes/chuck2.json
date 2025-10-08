@@ -1,0 +1,13 @@
+{
+    "name": "Chuck2",
+    "colors": {
+        "keywords": "#0433ff",
+        "strings": "#aa7942",
+        "numbers": "#ff9300",
+        "comments": "#6A9955",
+        "operators": "#00fdff",
+        "functions": "#ff40ff",
+        "variables": "#fffb00",
+        "punctuation": "#0433ff"
+    }
+}

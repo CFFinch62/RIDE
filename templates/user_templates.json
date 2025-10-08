@@ -1,0 +1,7 @@
+{
+    "Prime Test": {
+        "name": "Prime Test",
+        "description": "Returns true if a number is prime.",
+        "code": "def prime?(n)\n  return false if n < 2\n  (2..Math.sqrt(n).to_i).each do |i|\n    return false if n % i == 0\n  end\n  true\nend"
+    }
+}

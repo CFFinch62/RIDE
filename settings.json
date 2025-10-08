@@ -1,0 +1,47 @@
+{
+    "file_browser": {
+        "font_family": "MesloLGS NF",
+        "font_size": 14,
+        "text_color": "#00ff00",
+        "background_color": "#000066"
+    },
+    "code_editor": {
+        "font_family": "MesloLGS NF",
+        "font_size": 12,
+        "text_color": "#FFFF00",
+        "background_color": "#000066"
+    },
+    "helper_editor": {
+        "font_family": "MesloLGS NF",
+        "font_size": 12,
+        "text_color": "#FFFF00",
+        "background_color": "#000066"
+    },
+    "data_files": {
+        "font_family": "MesloLGS NF",
+        "font_size": 12,
+        "text_color": "#00ff00",
+        "background_color": "#000066"
+    },
+    "syntax_highlighting": {
+        "keywords": "#0433ff",
+        "strings": "#aa7942",
+        "numbers": "#ff9300",
+        "comments": "#00f900",
+        "operators": "#00fdff",
+        "functions": "#ff40ff",
+        "punctuation": "#00fdff"
+    },
+    "debug": {
+        "enabled": false,
+        "levels": {
+            "debug": true,
+            "important": true,
+            "info": true,
+            "error": true,
+            "detail": true,
+            "trace": true
+        },
+        "show_timestamps": true
+    }
+}

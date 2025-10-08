@@ -1,0 +1,161 @@
+{
+    "welcome": {
+        "title": "Welcome to RIDE - Ruby Integrated Development Environment",
+        "steps": [
+            {
+                "title": "Welcome",
+                "content": "Welcome to RIDE! This integrated development environment is designed specifically for learning and working with Ruby programming language.",
+                "action": "none"
+            },
+            {
+                "title": "Interface Overview",
+                "content": "The interface is divided into three main areas:\n1. Project Explorer (left)\n2. Code Editor (right top)\n3. Terminal (bottom, can be toggled with Ctrl+`)",
+                "action": "highlight_areas"
+            }
+        ]
+    },
+    "ruby_basics": {
+        "title": "Introduction to Ruby Programming",
+        "description": "Learn the basics of Ruby programming language",
+        "difficulty": "Beginner",
+        "steps": [
+            {
+                "title": "Welcome to Ruby",
+                "content": "Welcome to Ruby programming! Ruby is a dynamic, object-oriented language designed for simplicity and productivity.\n\nThis tutorial will walk you through the basic concepts of Ruby programming, giving you a solid foundation to build upon.",
+                "action": "none"
+            },
+            {
+                "title": "Your First Ruby Program",
+                "content": "Let's start with the classic 'Hello, World!' program. In the code editor, type the following code:\n\n```ruby\nputs 'Hello, World!'\n```\n\nClick the 'Run Code' button to see your first Ruby program in action!",
+                "action": "set_code",
+                "params": {
+                    "code": "# My first Ruby program\nputs 'Hello, World!'"
+                }
+            },
+            {
+                "title": "Variables and Data Types",
+                "content": "Ruby variables don't need to be declared with a specific type. You simply assign a value to a variable name.\n\nTry running this code that demonstrates different types of variables:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Variables in Ruby\nname = 'Ruby Learner'  # String\nage = 15              # Integer\nheight = 5.8          # Float\nis_student = true     # Boolean\n\n# Let's display our variables\nputs \"Name: #{name}\"\nputs \"Age: #{age}\"\nputs \"Height: #{height}\"\nputs \"Is a student? #{is_student}\""
+                }
+            },
+            {
+                "title": "String Manipulation",
+                "content": "Ruby has powerful string manipulation capabilities. This example shows different ways to work with strings:",
+                "action": "set_code",
+                "params": {
+                    "code": "# String manipulation in Ruby\nfirst_name = 'Ruby'\nlast_name = 'Programmer'\n\n# String concatenation\nfull_name = first_name + ' ' + last_name\nputs full_name\n\n# String interpolation\nputs \"Hello, #{first_name}!\"\n\n# String methods\nputs full_name.upcase\nputs full_name.downcase\nputs full_name.length\nputs full_name.reverse"
+                }
+            },
+            {
+                "title": "Numbers and Math",
+                "content": "Ruby handles numbers and mathematical operations in a straightforward way:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Numbers and math operations\na = 10\nb = 3\n\nputs \"Addition: #{a + b}\"\nputs \"Subtraction: #{a - b}\"\nputs \"Multiplication: #{a * b}\"\nputs \"Division: #{a / b}\"  # Integer division\nputs \"Float division: #{a.to_f / b}\"\nputs \"Modulus (remainder): #{a % b}\"\nputs \"Exponent: #{a ** b}\"\n\n# Shorthand assignment\nx = 5\nx += 2  # Same as x = x + 2\nputs \"x after += 2: #{x}\""
+                }
+            },
+            {
+                "title": "Conditionals",
+                "content": "Conditional statements allow your program to make decisions. Let's explore if/else statements:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Conditional statements\nage = 16\n\nif age >= 18\n  puts \"You are an adult.\"\nelsif age >= 13\n  puts \"You are a teenager.\"\nelse\n  puts \"You are a child.\"\nend\n\n# One-line conditionals\nputs \"Can vote: \" + (age >= 18 ? \"Yes\" : \"No\")\n\n# Unless statement (opposite of if)\nunless age < 13\n  puts \"You are not a child.\"\nend"
+                }
+            },
+            {
+                "title": "Loops",
+                "content": "Loops are used to repeat a block of code multiple times. Ruby offers several ways to create loops:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Different types of loops\n\n# While loop\ncounter = 1\nwhile counter <= 5\n  puts \"While loop: #{counter}\"\n  counter += 1\nend\n\n# Until loop\ncounter = 1\nuntil counter > 5\n  puts \"Until loop: #{counter}\"\n  counter += 1\nend\n\n# For loop (with range)\nfor i in 1..5\n  puts \"For loop: #{i}\"\nend\n\n# Each loop (most common in Ruby)\n(1..5).each do |i|\n  puts \"Each loop: #{i}\"\nend\n\n# Times loop\n3.times do |i|\n  puts \"Times loop: #{i}\"\nend"
+                }
+            },
+            {
+                "title": "Arrays",
+                "content": "Arrays store ordered collections of objects. Ruby arrays are dynamic and can contain different types of objects:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Working with arrays\nfruits = ['apple', 'banana', 'orange', 'grape']\n\n# Accessing elements\nputs \"First fruit: #{fruits[0]}\"\nputs \"Last fruit: #{fruits[-1]}\"\n\n# Adding elements\nfruits.push('mango')   # Add to end\nfruits.unshift('kiwi') # Add to beginning\n\n# Removing elements\nfruits.pop              # Remove from end\nfruits.shift            # Remove from beginning\n\n# Iterating through array\nputs \"\\nAll fruits:\"\nfruits.each do |fruit|\n  puts \"- #{fruit}\"\nend\n\n# Array transformations\nupcased = fruits.map { |fruit| fruit.upcase }\nputs \"\\nUpcased fruits:\"\nputs upcased\n\n# Array filtering\nlong_fruits = fruits.select { |fruit| fruit.length > 5 }\nputs \"\\nFruits with more than 5 letters:\"\nputs long_fruits"
+                }
+            },
+            {
+                "title": "Hashes",
+                "content": "Hashes are collections of key-value pairs, similar to dictionaries in other languages:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Working with hashes\nperson = {\n  'name' => 'Alex',\n  'age' => 17,\n  'city' => 'Boston',\n  'hobbies' => ['coding', 'reading', 'gaming']\n}\n\n# Accessing values\nputs \"Name: #{person['name']}\"\nputs \"Age: #{person['age']}\"\n\n# Adding or changing values\nperson['school'] = 'High School Academy'\nperson['age'] = 18\n\n# Iterating through a hash\nputs \"\\nAll person details:\"\nperson.each do |key, value|\n  puts \"#{key}: #{value}\"\nend\n\n# Symbol keys (more common in Ruby)\nstudent = {\n  name: 'Sam',\n  grade: 10,\n  subjects: ['Math', 'Science', 'History']\n}\n\nputs \"\\nStudent name: #{student[:name]}\"\nputs \"Grade: #{student[:grade]}\""
+                }
+            },
+            {
+                "title": "Methods",
+                "content": "Methods let you organize your code into reusable blocks. Here's how to define and use methods in Ruby:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Defining and using methods\n\n# Simple method\ndef greet\n  puts \"Hello, world!\"\nend\n\n# Method with parameters\ndef greet_person(name)\n  puts \"Hello, #{name}!\"\nend\n\n# Method with default parameter\ndef greet_with_time(name, time = \"day\")\n  puts \"Good #{time}, #{name}!\"\nend\n\n# Method that returns a value\ndef add(a, b)\n  return a + b\nend\n\n# Return is optional on the last line\ndef multiply(a, b)\n  a * b  # Ruby returns the result of the last expression\nend\n\n# Calling methods\ngreet\ngreet_person(\"Ruby Learner\")\ngreet_with_time(\"Ruby Learner\")\ngreet_with_time(\"Ruby Learner\", \"evening\")\n\nsum = add(5, 3)\nputs \"5 + 3 = #{sum}\"\n\nproduct = multiply(4, 7)\nputs \"4 * 7 = #{product}\""
+                }
+            },
+            {
+                "title": "Challenge: Temperature Converter",
+                "content": "Now for a small programming challenge! Create a program that converts temperatures between Celsius and Fahrenheit:\n\n1. Create methods for converting in both directions\n2. Prompt the user for input (using `gets.chomp`)\n3. Display the converted temperature\n\nHere's a template to get you started:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Temperature Converter\n\n# Method to convert Celsius to Fahrenheit\ndef celsius_to_fahrenheit(celsius)\n  # Formula: (C × 9/5) + 32\n  # Your code here\nend\n\n# Method to convert Fahrenheit to Celsius\ndef fahrenheit_to_celsius(fahrenheit)\n  # Formula: (F - 32) × 5/9\n  # Your code here\nend\n\n# Main program\nputs \"Temperature Converter\"\nputs \"1. Celsius to Fahrenheit\"\nputs \"2. Fahrenheit to Celsius\"\n\n# Get user choice\nprint \"Enter your choice (1 or 2): \"\n# Your code here\n\n# Get temperature value\n# Your code here\n\n# Convert and display result\n# Your code here"
+                }
+            },
+            {
+                "title": "Solution: Temperature Converter",
+                "content": "Here's one possible solution to the temperature converter challenge:",
+                "action": "set_code",
+                "params": {
+                    "code": "# Temperature Converter - Solution\n\n# Method to convert Celsius to Fahrenheit\ndef celsius_to_fahrenheit(celsius)\n  (celsius * 9.0/5.0) + 32\nend\n\n# Method to convert Fahrenheit to Celsius\ndef fahrenheit_to_celsius(fahrenheit)\n  (fahrenheit - 32) * 5.0/9.0\nend\n\n# Main program\nputs \"Temperature Converter\"\nputs \"1. Celsius to Fahrenheit\"\nputs \"2. Fahrenheit to Celsius\"\n\n# Get user choice\nprint \"Enter your choice (1 or 2): \"\nchoice = gets.chomp.to_i\n\n# Get temperature value\nprint \"Enter temperature value: \"\ntemp = gets.chomp.to_f\n\n# Convert and display result\nif choice == 1\n  result = celsius_to_fahrenheit(temp)\n  puts \"#{temp}°C is #{result.round(2)}°F\"\nelsif choice == 2\n  result = fahrenheit_to_celsius(temp)\n  puts \"#{temp}°F is #{result.round(2)}°C\"\nelse\n  puts \"Invalid choice! Please enter 1 or 2.\"\nend"
+                }
+            },
+            {
+                "title": "Congratulations!",
+                "content": "You've completed the Introduction to Ruby Programming tutorial! You've learned:\n\n• Basic Ruby syntax\n• Variables and data types\n• Strings and their manipulation\n• Numbers and mathematical operations\n• Conditional statements\n• Loops\n• Arrays and hashes\n• Methods\n\nYou've also completed a programming challenge that brought these concepts together.\n\nReady for more? Try creating your own programs using these concepts or move on to more advanced topics like object-oriented programming in Ruby!",
+                "action": "none"
+            }
+        ]
+    },
+    "running_code": {
+        "title": "Running Ruby Code",
+        "steps": [
+            {
+                "title": "The Run Button",
+                "content": "Click the 'Run Code' button to execute your Ruby code. RIDE will run the file and show the output.",
+                "action": "highlight_button",
+                "params": {
+                    "button": "run"
+                }
+            },
+            {
+                "title": "Run in Terminal",
+                "content": "You can also run your code in the integrated terminal by clicking 'Run in Terminal'. This is useful if your program needs user input.",
+                "action": "highlight_button",
+                "params": {
+                    "button": "run_terminal"
+                }
+            }
+        ]
+    },
+    "helper_files": {
+        "title": "Using Helper Files",
+        "steps": [
+            {
+                "title": "What are Helper Files?",
+                "content": "Helper files let you organize your Ruby code into reusable modules. They're great for common methods you use across different projects.",
+                "action": "none"
+            },
+            {
+                "title": "Creating a Helper File",
+                "content": "Click 'Add Helper File' to create a new Ruby helper file. Give it a descriptive name (like 'math_helpers.rb') and write your reusable methods.",
+                "action": "highlight_button",
+                "params": {
+                    "button": "add_helper"
+                }
+            }
+        ]
+    }
+}
