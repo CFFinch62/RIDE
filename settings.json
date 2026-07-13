@@ -33,7 +33,7 @@
         "punctuation": "#00fdff"
     },
     "debug": {
-        "enabled": false,
+        "enabled": true,
         "levels": {
             "debug": true,
             "important": true,
