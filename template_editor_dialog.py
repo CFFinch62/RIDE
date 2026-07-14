@@ -1,6 +1,5 @@
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QPushButton,
                             QLabel, QLineEdit, QTextEdit, QMessageBox)
-from PyQt6.QtCore import Qt
 from ui.code_editor import CodeEditor
 from ui.syntax_highlighter import RubySyntaxHighlighter
 
@@ -61,16 +60,9 @@ class TemplateEditorDialog(QDialog):
         layout.addWidget(QLabel("Ruby Template Code:"))
         self.code_editor = CodeEditor(settings_manager=self.settings_manager)
         
-        # Apply settings using SettingsManager
+        # Follow the helper editor's font/colors, same as the Code Templates preview pane
         if self.settings_manager:
-            # Temporarily update settings for the code editor
-            self.settings_manager.update_code_editor_settings(
-                font_family="Consolas",
-                font_size=12,
-                text_color="#FFFF00",  # Yellow
-                background_color="#000066"  # Dark blue
-            )
-            self.settings_manager.apply_code_editor_settings(self.code_editor)
+            self.settings_manager.apply_helper_editor_settings(self.code_editor)
             
         # Set up syntax highlighter for Ruby
         self.ruby_highlighter = RubySyntaxHighlighter(self.code_editor.document(), self.settings_manager)
@@ -82,12 +74,12 @@ class TemplateEditorDialog(QDialog):
             default_template = """# Ruby Template
 # Created: {0}
 
-# Description: 
+# Description:
 # <add description here>
 
 def example_method(param1, param2 = nil)
   # Your code here
-  puts "Example method with #{param1} and #{param2}"
+  puts "Example method with #{{param1}} and #{{param2}}"
 end
 
 """.format(self.get_current_date())

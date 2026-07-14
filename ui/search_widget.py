@@ -1,8 +1,7 @@
 from PyQt6.QtWidgets import (QWidget, QHBoxLayout, QLineEdit, QPushButton,
-                            QCheckBox, QLabel, QFrame)
-from PyQt6.QtGui import QIcon, QPixmap, QAction, QKeySequence
+                            QCheckBox, QLabel)
+from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtCore import Qt, pyqtSignal
-import re
 
 class SearchWidget(QWidget):
     """

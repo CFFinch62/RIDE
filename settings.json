@@ -27,13 +27,13 @@
         "keywords": "#0433ff",
         "strings": "#aa7942",
         "numbers": "#ff9300",
-        "comments": "#00f900",
+        "comments": "#6A9955",
         "operators": "#00fdff",
         "functions": "#ff40ff",
-        "punctuation": "#00fdff"
+        "punctuation": "#0433ff"
     },
     "debug": {
-        "enabled": true,
+        "enabled": false,
         "levels": {
             "debug": true,
             "important": true,

@@ -1,8 +1,6 @@
 import json
 import os
-import sys
-from pathlib import Path
-from PyQt6.QtGui import QFont, QColor
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QListWidget, QTreeView
 
 class SettingsManager:
@@ -18,7 +16,7 @@ class SettingsManager:
     def _load_settings(self):
         """Load settings from file or return defaults if file doesn't exist."""
         default_settings = {
-            "file_browser": {  # Removed comment about renaming
+            "file_browser": {
                 "font_family": "Arial",
                 "font_size": 12,
                 "text_color": "#000000",
@@ -66,9 +64,7 @@ class SettingsManager:
                             for element, default_color in defaults.items():
                                 if element not in loaded_settings[category]:
                                     loaded_settings[category][element] = default_color
-                    
-                    # Remove legacy backward compatibility check for problem_text
-                    
+
                     return loaded_settings
         except Exception as e:
             print(f"Error loading settings: {e}")
@@ -104,8 +100,8 @@ class SettingsManager:
         return self.settings.get("helper_editor", {
             "font_family": "Courier New",
             "font_size": 12,
-            "text_color": "#FFFFFF",
-            "background_color": "#000000"
+            "text_color": "#000000",
+            "background_color": "#FFFFFF"
         })
 
     def get_data_files_settings(self):
@@ -113,14 +109,12 @@ class SettingsManager:
         return self.settings.get("data_files", {
             "font_family": "Courier New",
             "font_size": 12,
-            "text_color": "#FFFFFF",  # Yellow
-            "background_color": "#000000"  # Dark blue
+            "text_color": "#FFFF00",  # Yellow
+            "background_color": "#000066"  # Dark blue
         })
 
     def get_highlighting_color(self, element):
         """Get the color for a specific syntax highlighting element."""
-        if not hasattr(self, 'settings'):
-            self.settings = self._load_settings()
         return self.settings.get("syntax_highlighting", {}).get(element, "#000000")
 
     def update_file_browser_settings(self, font_family, font_size, text_color, background_color):
@@ -187,7 +181,7 @@ class SettingsManager:
                 }}
             """)
         # Only set the font on the widget itself, not its children like buttons
-        elif isinstance(widget, (QListWidget, QTreeView.__class__)):
+        elif isinstance(widget, (QListWidget, QTreeView)):
             widget.setFont(font)
             widget.setStyleSheet(f"""
                 color: {settings["text_color"]};
@@ -211,15 +205,14 @@ class SettingsManager:
             # This ensures buttons and other controls keep their original styling
             # But we don't want to recursively process all children here
     
-    def apply_code_editor_settings(self, text_edit):
-        """Apply saved settings to a code editor QTextEdit or QPlainTextEdit."""
-        settings = self.get_code_editor_settings()
+    def _apply_text_edit_settings(self, text_edit, settings):
+        """Apply font/color settings to a QTextEdit or QPlainTextEdit."""
         font = QFont(settings["font_family"], settings["font_size"])
         text_edit.setFont(font)
-        
+
         # Determine the widget type for the stylesheet
         widget_type = "QPlainTextEdit" if hasattr(text_edit, "setLineWrapMode") and hasattr(text_edit, "setTabStopDistance") else "QTextEdit"
-        
+
         text_edit.setStyleSheet(f"""
             {widget_type} {{
                 background-color: {settings["background_color"]};
@@ -230,27 +223,13 @@ class SettingsManager:
             }}
         """)
 
+    def apply_code_editor_settings(self, text_edit):
+        """Apply saved settings to a code editor QTextEdit or QPlainTextEdit."""
+        self._apply_text_edit_settings(text_edit, self.get_code_editor_settings())
+
     def apply_helper_editor_settings(self, text_edit):
         """Apply saved settings to a helper editor QTextEdit."""
-        settings = self.get_helper_editor_settings()
-        
-        # Set font
-        font = QFont(settings["font_family"], settings["font_size"])
-        text_edit.setFont(font)
-        
-        # Determine the widget type for the stylesheet
-        widget_type = "QPlainTextEdit" if hasattr(text_edit, "setLineWrapMode") and hasattr(text_edit, "setTabStopDistance") else "QTextEdit"
-        
-        # Set colors with full styling
-        text_edit.setStyleSheet(f"""
-            {widget_type} {{
-                background-color: {settings['background_color']};
-                color: {settings['text_color']};
-                border: none;
-                padding: 10px;
-                font-family: '{settings['font_family']}';
-            }}
-        """)
+        self._apply_text_edit_settings(text_edit, self.get_helper_editor_settings())
 
     def apply_data_files_settings(self, widget):
         """Apply data files settings to a widget."""

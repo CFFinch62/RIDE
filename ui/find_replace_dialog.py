@@ -1,8 +1,7 @@
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit, 
+from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit,
                             QPushButton, QCheckBox, QLabel, QGroupBox, QGridLayout)
 from PyQt6.QtGui import QKeySequence, QAction
 from PyQt6.QtCore import Qt, pyqtSignal
-import re
 
 class FindReplaceDialog(QDialog):
     """

@@ -1,11 +1,10 @@
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit, 
-                            QPushButton, QCheckBox, QLabel, QTreeWidget, 
-                            QTreeWidgetItem, QSplitter, QTextEdit, QGroupBox)
-from PyQt6.QtGui import QKeySequence, QAction, QFont
+from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit,
+                            QPushButton, QCheckBox, QLabel, QTreeWidget,
+                            QTreeWidgetItem, QSplitter, QTextEdit)
+from PyQt6.QtGui import QKeySequence, QAction
 from PyQt6.QtCore import Qt, pyqtSignal, QThread, QObject
 import os
 import re
-from pathlib import Path
 
 class SearchWorker(QObject):
     """Worker thread for performing file searches."""
@@ -293,6 +292,12 @@ class GlobalSearchDialog(QDialog):
         """Stop the current search operation."""
         if self.search_worker:
             self.search_worker.stop()
+            # Disconnect so the worker's own (delayed) searchFinished signal
+            # doesn't overwrite the "stopped" status set below.
+            try:
+                self.search_worker.searchFinished.disconnect(self.on_search_finished)
+            except TypeError:
+                pass
         self.on_search_finished(0)
         
     def on_search_progress(self, file_path):

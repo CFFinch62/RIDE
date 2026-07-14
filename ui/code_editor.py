@@ -59,7 +59,6 @@ class CodeEditor(QPlainTextEdit):
 
         # Auto-indentation
         self.textChanged.connect(self.handle_text_change)
-        self.last_cursor_position = 0
 
     def line_number_area_width(self):
         digits = len(str(max(1, self.blockCount())))
@@ -195,7 +194,7 @@ class CodeEditor(QPlainTextEdit):
             r'begin\s*$',                 # Begin block
             r'rescue\s*.*$',              # Rescue block
             r'ensure\s*$',                # Ensure block
-            r'do(\s*|$|\s+\|.*\|)',       # Do block with or without arguments
+            r'\bdo\b(\s*\|.*\|)?\s*$',    # Do block with or without arguments
         ]
 
         for pattern in increase_patterns:
@@ -230,7 +229,7 @@ class CodeEditor(QPlainTextEdit):
         current_position = cursor.position()
 
         # Check if we just added a new line (Enter/Return was pressed)
-        if current_position > self.last_cursor_position and self.toPlainText()[current_position-1] == '\n':
+        if current_position > 0 and self.toPlainText()[current_position-1] == '\n':
             # Get the current block (line)
             current_block = cursor.block()
             previous_block = current_block.previous()
@@ -250,9 +249,6 @@ class CodeEditor(QPlainTextEdit):
 
                 # Apply the indentation
                 cursor.insertText(' ' * base_indent)
-
-        # Update the last cursor position
-        self.last_cursor_position = current_position
 
     def keyPressEvent(self, event):
         """Handle key press events, specifically Tab and Shift+Tab for indentation."""

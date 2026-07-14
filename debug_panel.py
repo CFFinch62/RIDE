@@ -1,18 +1,26 @@
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTextEdit,
                             QPushButton, QLabel, QCheckBox, QLineEdit, QFileDialog,
-                            QComboBox, QSplitter, QToolButton, QMenu)
-from PyQt6.QtGui import QFont, QTextCharFormat, QColor, QIcon, QTextCursor, QAction
-from PyQt6.QtCore import Qt, QSize, QTimer, pyqtSignal, QPoint
+                            QSplitter, QMenu)
+from PyQt6.QtGui import QFont, QTextCharFormat, QColor, QTextCursor, QAction
+from PyQt6.QtCore import Qt
 from datetime import datetime
-import os
 import re
-import json
 
 class DebugPanel(QWidget):
     """
     A widget that provides debug output functionality with level filtering,
     styling, search, variable inspection, and storage of debug settings.
     """
+
+    LEVEL_COLORS = {
+        "debug": "#FFFFFF",     # Regular debug - White
+        "important": "#FFAA55", # Important - Orange
+        "info": "#55FFAA",      # Info - Light green
+        "error": "#FF5555",     # Error - Red
+        "detail": "#AAAAAA",    # Detail - Gray
+        "trace": "#00AAFF"      # Trace - Blue
+    }
+
     def __init__(self, settings_manager=None):
         super().__init__()
         self.settings_manager = settings_manager
@@ -82,14 +90,7 @@ class DebugPanel(QWidget):
 
         # Create checkboxes for each debug level
         self.debug_level_checkboxes = {}
-        for level, color in [
-            ("debug", "#FFFFFF"),     # Regular debug - White
-            ("important", "#FFAA55"), # Important - Orange
-            ("info", "#55FFAA"),      # Info - Light green
-            ("error", "#FF5555"),     # Error - Red
-            ("detail", "#AAAAAA"),    # Detail - Gray
-            ("trace", "#00AAFF")      # Trace - Blue
-        ]:
+        for level, color in self.LEVEL_COLORS.items():
             checkbox = QCheckBox(level.capitalize())
             checkbox.setChecked(True)
             # Set a bit of colored styling to help identify the levels
@@ -273,19 +274,19 @@ class DebugPanel(QWidget):
     <meta charset="UTF-8">
     <title>Debug Output</title>
     <style>
-        body {
+        body {{
             background-color: #1E1E1E;
             color: #CCCCCC;
             font-family: Consolas, monospace;
             padding: 20px;
-        }
-        .timestamp { color: #777777; }
-        .debug { color: #FFFFFF; }
-        .important { color: #FFAA55; }
-        .info { color: #55FFAA; }
-        .error { color: #FF5555; }
-        .detail { color: #AAAAAA; }
-        .trace { color: #00AAFF; }
+        }}
+        .timestamp {{ color: #777777; }}
+        .debug {{ color: #FFFFFF; }}
+        .important {{ color: #FFAA55; }}
+        .info {{ color: #55FFAA; }}
+        .error {{ color: #FF5555; }}
+        .detail {{ color: #AAAAAA; }}
+        .trace {{ color: #00AAFF; }}
     </style>
 </head>
 <body>
@@ -351,18 +352,7 @@ class DebugPanel(QWidget):
         timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
 
         # Set color based on debug level
-        if level == "important":
-            color = "#FFAA55"  # Orange
-        elif level == "info":
-            color = "#55FFAA"  # Light green
-        elif level == "error":
-            color = "#FF5555"  # Red
-        elif level == "detail":
-            color = "#AAAAAA"  # Gray
-        elif level == "trace":
-            color = "#00AAFF"  # Blue
-        else:
-            color = "#FFFFFF"  # White
+        color = self.LEVEL_COLORS.get(level, "#FFFFFF")
 
         # Format the debug message with HTML
         if self.show_timestamp_checkbox.isChecked():
@@ -439,12 +429,7 @@ class DebugPanel(QWidget):
 
         for var_name, var_info in sorted_vars:
             # Set color based on level
-            if var_info['level'] == 'important':
-                color = "#FFAA55"  # Orange
-            elif var_info['level'] == 'info':
-                color = "#55FFAA"  # Light green
-            else:
-                color = "#FFFFFF"  # White
+            color = self.LEVEL_COLORS.get(var_info['level'], "#FFFFFF")
 
             # Format timestamp
             timestamp = var_info['timestamp'].strftime("%H:%M:%S")
