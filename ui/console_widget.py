@@ -271,6 +271,12 @@ class ConsoleWidget(QWidget):
         # Display error output in red
         self.append_to_output(clean_text, color="red")
 
+    def terminate_process(self):
+        """Terminate the running Ruby process, if any, so it isn't left orphaned."""
+        if self.process and self.process.state() != QProcess.ProcessState.NotRunning:
+            self.process.kill()
+            self.process.waitForFinished(1000)
+
     def on_process_finished(self, exit_code, exit_status):
         """Handle process completion."""
         import time

@@ -6,7 +6,7 @@ class RubySyntaxHighlighter(QSyntaxHighlighter):
         super().__init__(parent)
         self.settings_manager = settings_manager
         self.highlighting_rules = []
-        self.document = parent
+        self.text_document = parent
         self.update_highlighting_rules()
 
     def update_highlighting_rules(self):
@@ -106,21 +106,24 @@ class RubySyntaxHighlighter(QSyntaxHighlighter):
         self.highlighting_rules.append((re.compile(r'[,;:()\[\]{}]'), punctuation_format))
         
         # Force rehighlighting after updating rules
-        if self.document:
+        if self.text_document:
             self.rehighlight()
 
     def highlightBlock(self, text):
         """Apply highlighting rules to the text block"""
-        # First, apply comments and strings (highest priority)
-        for pattern, format in self.highlighting_rules[:3]:
+        protected = [False] * len(text)
+
+        # First, apply comments and strings (highest priority) - these always win
+        for pattern, format in self.highlighting_rules[:5]:
             for match in pattern.finditer(text):
                 start, end = match.span()
                 self.setFormat(start, end - start, format)
-        
-        # Then apply all other rules
-        for pattern, format in self.highlighting_rules[3:]:
+                for i in range(start, end):
+                    protected[i] = True
+
+        # Then apply all other rules, without overwriting comments/strings
+        for pattern, format in self.highlighting_rules[5:]:
             for match in pattern.finditer(text):
                 start, end = match.span()
-                # Only apply formatting if the text isn't in a comment
-                if not any(self.format(i).foreground().color() == QColor(self.settings_manager.get_highlighting_color('comments') if self.settings_manager else '#6A9955') for i in range(start, end)):
-                    self.setFormat(start, end - start, format) 
+                if not any(protected[i] for i in range(start, end)):
+                    self.setFormat(start, end - start, format)

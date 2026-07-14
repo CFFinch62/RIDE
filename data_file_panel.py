@@ -1,8 +1,8 @@
 """
-Data File Panel module for Project Euler Editor.
+Data File Panel module for RIDE.
 Handles UI components and user interactions for data file management.
 """
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QLabel,
                             QTextEdit, QPushButton, QSplitter)
 from PyQt6.QtCore import Qt, pyqtSignal
 

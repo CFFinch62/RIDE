@@ -4,17 +4,14 @@ import traceback
 import time
 import os
 import tempfile
-import subprocess
-import webbrowser
-from datetime import datetime
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                             QHBoxLayout, QTextEdit, QPushButton, QLabel,
-                            QSplitter, QComboBox, QFrame, QMessageBox,
+                            QSplitter, QMessageBox,
                             QProgressBar, QStatusBar, QTabWidget, QFileDialog,
-                            QListWidget, QListWidgetItem, QInputDialog, QLineEdit, QDialog, QToolBar,
-                            QGroupBox, QMenu, QMenuBar)
-from PyQt6.QtCore import Qt, QUrl, QProcess, QTimer, QProcessEnvironment, QThread, pyqtSignal, QSize
-from PyQt6.QtGui import QFont, QTextCharFormat, QColor, QAction, QDesktopServices, QTextCursor, QIcon, QPixmap, QKeyEvent, QKeySequence
+                            QListWidget, QListWidgetItem, QInputDialog, QLineEdit, QDialog,
+                            QGroupBox, QMenu)
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QColor, QAction, QTextCursor, QIcon, QPixmap
 from settings_manager import SettingsManager
 from settings_dialog import SettingsDialog
 from ui.code_editor import CodeEditor, CodeEditorWithSearch
@@ -28,13 +25,16 @@ from templates_manager import TemplatesManager
 from helper_manager import HelperManager
 from data_files_manager import DataFilesManager
 from template_editor_dialog import TemplateEditorDialog
-from templates_dialog import TemplatesDialog
 from tutorial_dialog import TutorialDialog
 from tutorial_editor_dialog import TutorialEditorDialog
 from tutorial_manager import TutorialManager
 from debug_panel import DebugPanel
 from pathlib import Path
-from scat_integration import SCATAnalysisWidget
+
+# Anchor all of RIDE's relative paths (projects/, settings.json, templates/,
+# tutorials/, etc.) to this script's own directory, regardless of the
+# directory the app was launched from.
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Set Qt platform plugin path
 os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = '/opt/anaconda3/lib/python3.12/site-packages/PyQt6/Qt6/plugins/platforms'
@@ -45,7 +45,6 @@ class MainWindow(QMainWindow):
 
         # Initialize managers first
         self.settings_manager = SettingsManager()
-        self.templates_manager = TemplatesManager()
         self.helper_manager = HelperManager()
         self.data_files_manager = DataFilesManager()
 
@@ -173,21 +172,10 @@ class MainWindow(QMainWindow):
         # Add debugger actions
         debug_menu.addSeparator()
 
-        add_puts_debug_action = QAction("Add puts Debug", self)
-        add_puts_debug_action.triggered.connect(lambda: self.insert_debug_code("puts \"DEBUG: \""))
-        debug_menu.addAction(add_puts_debug_action)
-
-        add_inspect_action = QAction("Add Object Inspection", self)
-        add_inspect_action.triggered.connect(lambda: self.insert_debug_code("p "))
-        debug_menu.addAction(add_inspect_action)
-
-        add_var_track_action = QAction("Add Variable Tracking", self)
-        add_var_track_action.triggered.connect(lambda: self.insert_debug_code("puts \"[var] = \\#{}\".inspect"))
-        debug_menu.addAction(add_var_track_action)
-
-        add_binding_irb_action = QAction("Add binding.irb", self)
-        add_binding_irb_action.triggered.connect(lambda: self.insert_debug_code("require 'irb'; binding.irb"))
-        debug_menu.addAction(add_binding_irb_action)
+        for label, code in self.debug_code_snippets():
+            debug_action = QAction(label, self)
+            debug_action.triggered.connect(lambda checked=False, code=code: self.insert_debug_code(code))
+            debug_menu.addAction(debug_action)
 
         debug_menu.addSeparator()
 
@@ -252,15 +240,6 @@ class MainWindow(QMainWindow):
 
         # Project browser
         self.project_browser = QListWidget()
-        # Remove the hardcoded style to allow settings to be applied
-        # self.project_browser.setStyleSheet("""
-        #     QListWidget {
-        #         background-color: #1E1E1E;
-        #         color: #D4D4D4;
-        #         border: none;
-        #         padding: 5px;
-        #     }
-        # """)
         # Set maximum height for project browser to make it more compact
         self.project_browser.setMaximumHeight(120)
         self.project_browser.currentItemChanged.connect(self.on_project_selected)
@@ -415,8 +394,8 @@ class MainWindow(QMainWindow):
         self.template_code_preview = CodeEditor(settings_manager=self.settings_manager)
         self.template_code_preview.setReadOnly(True)
 
-        # Apply settings for template code preview without hardcoding new values
-        self.settings_manager.apply_code_editor_settings(self.template_code_preview)
+        # Template preview follows the helper editor's colors, not the main code editor's
+        self.settings_manager.apply_helper_editor_settings(self.template_code_preview)
         templates_details_layout.addWidget(self.template_code_preview)
 
         # Add widgets to splitter
@@ -434,9 +413,6 @@ class MainWindow(QMainWindow):
 
         # Load templates into list
         self.load_templates()
-
-        # Connect helper files list selection to load helper file
-        self.helper_files_list.currentItemChanged.connect(self.load_helper_file)
 
         # Apply settings to helper editor without hardcoding values
         self.settings_manager.apply_helper_editor_settings(self.helpers_editor)
@@ -548,10 +524,6 @@ class MainWindow(QMainWindow):
 
         # Add Debug tab to tab widget
         self.tab_widget.addTab(debug_tab, "Debug")
-
-        # Add SCAT analysis tab
-        self.scat_widget = SCATAnalysisWidget(self)
-        self.tab_widget.addTab(self.scat_widget, "Analysis")
 
         # Store the currently selected data file
         self.current_data_file = None
@@ -680,7 +652,6 @@ class MainWindow(QMainWindow):
         """Handle file structure changes (add/delete/rename)."""
         # If we have a current project, refresh the file browser
         if self.current_project:
-            project_path = os.path.join("projects", self.current_project)
             self.file_browser.refresh()
 
     def load_file_from_path(self, file_path):
@@ -744,11 +715,6 @@ class MainWindow(QMainWindow):
 
         # Use the file browser's create file functionality
         self.file_browser.create_new_file(parent_dir=project_path)
-
-    def delete_file(self):
-        """Delete the selected file."""
-        # Use the file browser's delete functionality
-        self.file_browser.delete_selected()
 
     def run_current_file(self):
         """Run the current file and display output."""
@@ -917,7 +883,9 @@ class MainWindow(QMainWindow):
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
             new_settings = dialog.get_settings()
-            self.settings_manager.settings = new_settings
+            # Merge rather than replace, so settings the dialog doesn't know
+            # about (e.g. debug panel preferences) aren't wiped out.
+            self.settings_manager.settings.update(new_settings)
             self.settings_manager.save_settings()
 
             # Update syntax highlighting colors
@@ -961,6 +929,11 @@ class MainWindow(QMainWindow):
             # Regular CodeEditor
             self.settings_manager.apply_helper_editor_settings(self.helpers_editor)
             self.helpers_editor.update_line_number_area_width(0)
+
+        # Template preview follows the helper editor's colors
+        if hasattr(self, 'template_code_preview'):
+            self.settings_manager.apply_helper_editor_settings(self.template_code_preview)
+            self.template_code_preview.update_line_number_area_width(0)
 
         # Apply data files settings
         self.settings_manager.apply_data_files_settings(self.data_preview_text)
@@ -1051,17 +1024,19 @@ end
             # Focus on input
             self.terminal_widget.input.setFocus()
 
+    def project_working_dir(self):
+        """Get the working directory for the current project, or cwd if none selected."""
+        if self.current_project:
+            return os.path.join(os.getcwd(), "projects", self.current_project)
+        return os.getcwd()
+
     def start_terminal(self):
         """Start the terminal with the current project directory."""
-        # Get current project path if available
-        if self.current_project:
-            working_dir = os.path.join(os.getcwd(), "projects", self.current_project)
-        else:
-            working_dir = os.getcwd()
+        working_dir = self.project_working_dir()
 
         # Start the terminal
         self.terminal_widget.start(working_dir)
-        self.status_bar.showMessage(f"Terminal started", 3000)
+        self.status_bar.showMessage("Terminal started", 3000)
 
     def on_terminal_finished(self, exit_code, message):
         """Handle terminal process finishing."""
@@ -1090,10 +1065,7 @@ end
         # If terminal was hidden, we need to give it time to start
         if was_hidden:
             # Start the terminal with the project directory
-            if self.current_project:
-                working_dir = os.path.join(os.getcwd(), "projects", self.current_project)
-            else:
-                working_dir = os.getcwd()
+            working_dir = self.project_working_dir()
 
             self.terminal_widget.start(working_dir)
             # Process events to update UI
@@ -1121,8 +1093,6 @@ end
 
     def code_needs_input(self, code_content):
         """Check if the Ruby code contains input calls that would require user interaction."""
-        import re
-
         # Remove comments and strings to avoid false positives
         # Remove single-line comments (# comment)
         code_without_comments = re.sub(r'#.*$', '', code_content, flags=re.MULTILINE)
@@ -1218,22 +1188,22 @@ end
         self.progress_bar.setVisible(False)
         self.execution_time_label.setVisible(False)
 
-    def indent_text(self):
-        """Indent the selected text by 4 spaces."""
-        # Get the active editor based on current tab
-        current_tab = self.tab_widget.currentIndex()
-        if current_tab == 0:
-            editor = self.code_editor
-        elif current_tab == 1:
-            editor = self.helpers_editor
-        elif current_tab == 2:
+    def get_editor_for_indent(self):
+        """Get the editor to apply indent/dedent to, including the template preview when editable."""
+        editor = self.get_current_editor()
+        if editor:
+            return editor
+        if self.tab_widget.currentIndex() == 2:
             # Check if we're in template editor and it's not read-only
             if hasattr(self, 'template_code_preview') and not self.template_code_preview.isReadOnly():
-                editor = self.template_code_preview
-            else:
-                return  # Template editor is read-only or not available
-        else:
-            return  # Not in an editor tab
+                return self.template_code_preview
+        return None
+
+    def indent_text(self):
+        """Indent the selected text by 4 spaces."""
+        editor = self.get_editor_for_indent()
+        if not editor:
+            return
 
         cursor = editor.textCursor()
         if cursor.hasSelection():
@@ -1272,20 +1242,9 @@ end
 
     def dedent_text(self):
         """Dedent the selected text by 4 spaces."""
-        # Get the active editor based on current tab
-        current_tab = self.tab_widget.currentIndex()
-        if current_tab == 0:
-            editor = self.code_editor
-        elif current_tab == 1:
-            editor = self.helpers_editor
-        elif current_tab == 2:
-            # Check if we're in template editor and it's not read-only
-            if hasattr(self, 'template_code_preview') and not self.template_code_preview.isReadOnly():
-                editor = self.template_code_preview
-            else:
-                return  # Template editor is read-only or not available
-        else:
-            return  # Not in an editor tab
+        editor = self.get_editor_for_indent()
+        if not editor:
+            return
 
         cursor = editor.textCursor()
         if cursor.hasSelection():
@@ -1424,9 +1383,6 @@ end
 
     def show_tutorials_dialog(self):
         """Show the tutorials dialog with a list of available tutorials."""
-        from tutorial_dialog import TutorialDialog
-        from tutorial_manager import TutorialManager
-
         # Create tutorial selection dialog
         dialog = QDialog(self)
         dialog.setWindowTitle("Available Tutorials")
@@ -1500,8 +1456,6 @@ end
 
     def show_tutorial_editor_dialog(self):
         """Show the tutorial editor dialog."""
-        from tutorial_editor_dialog import TutorialEditorDialog
-
         # Initialize the tutorial editor dialog
         dialog = TutorialEditorDialog(self)
         dialog.setWindowTitle("Ruby Tutorial Editor")
@@ -1770,29 +1724,17 @@ end
         self.debug_panel.add_debug_message("  - Add 'require \"debug\"' to use Ruby's built-in debugger", "trace")
         self.debug_panel.add_debug_message("  - Consider 'binding.irb' for interactive debugging", "trace")
 
-    # Add Ruby-specific debug helper method
-    def add_ruby_debug_code(self):
-        """Insert Ruby-specific debug code at cursor position."""
-        if not self.current_file or not self.current_project:
-            return
-
-        # Create debug code menu
-        debug_menu = QMenu(self)
-
-        # Add debug code options
-        debug_menu.addAction("Add puts debug", lambda: self.insert_debug_code("puts \"DEBUG: \""))
-        debug_menu.addAction("Add object inspection", lambda: self.insert_debug_code("p "))
-        debug_menu.addAction("Add variable tracking", lambda: self.insert_debug_code("puts \"[var] = \\#{}\".inspect"))
-        debug_menu.addAction("Add binding.irb", lambda: self.insert_debug_code("require 'irb'; binding.irb"))
-        debug_menu.addAction("Add Ruby debugger", lambda: self.insert_debug_code("require 'debug'; debugger"))
-        debug_menu.addAction("Add execution timer", lambda: self.insert_debug_code(
-            "start_time = Time.now\n# Code to time goes here\nend_time = Time.now\nputs \"Execution time: \\#{end_time - start_time} seconds\""
-        ))
-
-        # Show the menu at cursor position
-        cursor_pos = self.code_editor.cursorRect().bottomRight()
-        global_pos = self.code_editor.mapToGlobal(cursor_pos)
-        debug_menu.exec(global_pos)
+    def debug_code_snippets(self):
+        """Ruby debug code snippets shared by the Debug menu and editor context menu."""
+        return [
+            ("Add puts debug", "puts \"DEBUG: \""),
+            ("Add object inspection", "p "),
+            ("Add variable tracking", "puts \"[var] = \\#{}\".inspect"),
+            ("Add binding.irb", "require 'irb'; binding.irb"),
+            ("Add Ruby debugger", "require 'debug'; debugger"),
+            ("Add execution timer",
+             "start_time = Time.now\n# Code to time goes here\nend_time = Time.now\nputs \"Execution time: \\#{end_time - start_time} seconds\""),
+        ]
 
     def insert_debug_code(self, code):
         """Insert the given debug code at the current cursor position."""
@@ -1802,6 +1744,14 @@ end
         if hasattr(self, 'debug_panel'):
             self.debug_panel.add_debug_message(f"Inserted debug code: {code.split()[0]}...", "info")
 
+    def find_template_by_name(self, template_name):
+        """Find the (key, templates dict) for the template with the given display name."""
+        templates = self.templates_manager.load_templates()
+        for key, template in templates.items():
+            if template["name"] == template_name:
+                return key, templates
+        return None, templates
+
     def show_template_details(self, current, previous):
         """Show the details of the selected template."""
         if current is None:
@@ -1810,13 +1760,7 @@ end
         # Get the template name from the list item
         template_name = current.text()
 
-        # Find the template key that matches this name
-        templates = self.templates_manager.load_templates()
-        template_key = None
-        for key, template in templates.items():
-            if template["name"] == template_name:
-                template_key = key
-                break
+        template_key, templates = self.find_template_by_name(template_name)
 
         if template_key:
             template = templates[template_key]
@@ -1837,11 +1781,6 @@ end
             # Reload templates to show the new one
             self.load_templates()
 
-    def show_templates_dialog(self):
-        """Show the templates dialog to select and insert templates."""
-        dialog = TemplatesDialog(self)
-        dialog.exec()
-
     def insert_template(self):
         """Insert the selected template into the code editor."""
         current_item = self.templates_list.currentItem()
@@ -1852,13 +1791,7 @@ end
         # Get the template name from the list item
         template_name = current_item.text()
 
-        # Find the template key that matches this name
-        templates = self.templates_manager.load_templates()
-        template_key = None
-        for key, template in templates.items():
-            if template["name"] == template_name:
-                template_key = key
-                break
+        template_key, templates = self.find_template_by_name(template_name)
 
         if template_key:
             template = templates[template_key]
@@ -1906,13 +1839,7 @@ end
         # Get the template name from the list item
         template_name = current_item.text()
 
-        # Find the template key that matches this name
-        templates = self.templates_manager.load_templates()
-        template_key = None
-        for key, template in templates.items():
-            if template["name"] == template_name:
-                template_key = key
-                break
+        template_key, templates = self.find_template_by_name(template_name)
 
         # Only edit user templates
         if template_key and template_key.startswith("user_"):
@@ -2121,14 +2048,8 @@ end
             debug_submenu = menu.addMenu("Debug Helpers")
 
             # Add debug code options
-            debug_submenu.addAction("Add puts debug", lambda: self.insert_debug_code("puts \"DEBUG: \""))
-            debug_submenu.addAction("Add object inspection", lambda: self.insert_debug_code("p "))
-            debug_submenu.addAction("Add variable tracking", lambda: self.insert_debug_code("puts \"[var] = \\#{}\".inspect"))
-            debug_submenu.addAction("Add binding.irb", lambda: self.insert_debug_code("require 'irb'; binding.irb"))
-            debug_submenu.addAction("Add Ruby debugger", lambda: self.insert_debug_code("require 'debug'; debugger"))
-            debug_submenu.addAction("Add execution timer", lambda: self.insert_debug_code(
-                "start_time = Time.now\n# Code to time goes here\nend_time = Time.now\nputs \"Execution time: \\#{end_time - start_time} seconds\""
-            ))
+            for label, code in self.debug_code_snippets():
+                debug_submenu.addAction(label, lambda checked=False, code=code: self.insert_debug_code(code))
 
             menu.addSeparator()
 
@@ -2284,16 +2205,22 @@ end
         """Check if text matches the pattern with given options."""
         if options['case_sensitive']:
             if options['whole_word']:
-                import re
                 return bool(re.match(r'\b' + re.escape(pattern) + r'\b', text))
             else:
                 return text == pattern
         else:
             if options['whole_word']:
-                import re
                 return bool(re.match(r'\b' + re.escape(pattern) + r'\b', text, re.IGNORECASE))
             else:
                 return text.lower() == pattern.lower()
+
+    def closeEvent(self, event):
+        """Terminate any running child processes before the app closes."""
+        if hasattr(self, 'terminal_widget'):
+            self.terminal_widget.terminate_process()
+        if hasattr(self, 'console_widget'):
+            self.console_widget.terminate_process()
+        super().closeEvent(event)
 
     def _center_window(self):
         """Center the window on the screen"""

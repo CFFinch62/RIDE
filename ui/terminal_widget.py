@@ -125,7 +125,9 @@ class TerminalWidget(QWidget):
         
         # Connect buttons
         self.restart_btn.clicked.connect(self.restart)
-        
+        # Note: close_btn is wired up externally by the parent window (ride.py),
+        # since hiding needs to interact with parent-level toggle/restart state.
+
         # Connect shell selector to restart when changed
         self.shell_selector.currentIndexChanged.connect(self.restart)
         
@@ -133,11 +135,10 @@ class TerminalWidget(QWidget):
         self.working_directory = os.getcwd()
         self.shell = self.shell_selector.currentText()
         self.is_running = False
-        self.in_python_block = False
+        self.in_ruby_block = False
     
     def eventFilter(self, obj, event):
         """Event filter to handle keyboard events in terminal input."""
-        from PyQt6.QtWidgets import QApplication
         
         if obj == self.input and event.type() == event.Type.KeyPress:
             # Handle up/down keys for history
@@ -165,9 +166,6 @@ class TerminalWidget(QWidget):
     
     def start(self, working_directory=None):
         """Start the terminal with the selected shell."""
-        from PyQt6.QtWidgets import QApplication
-        import shlex
-        
         self.shell = self.shell_selector.currentText()
         
         # Use provided working directory or current one
@@ -269,6 +267,12 @@ class TerminalWidget(QWidget):
         # Process events to ensure UI responsiveness
         QApplication.processEvents()
     
+    def terminate_process(self):
+        """Terminate the running shell process, if any, so it isn't left orphaned."""
+        if self.process.state() != QProcess.ProcessState.NotRunning:
+            self.process.kill()
+            self.process.waitForFinished(1000)
+
     def restart(self):
         """Restart the terminal."""
         if self.process.state() != QProcess.ProcessState.NotRunning:
@@ -299,7 +303,6 @@ class TerminalWidget(QWidget):
     
     def read_error(self):
         """Read and display standard error from the terminal process."""
-        from PyQt6.QtWidgets import QApplication
         
         data = self.process.readAllStandardError()
         text = bytes(data).decode('utf-8', errors='replace')
@@ -323,8 +326,8 @@ class TerminalWidget(QWidget):
                 
             cursor.movePosition(cursor.MoveOperation.End)
             self.output.setTextCursor(cursor)
-            cursor.insertText(stripped_text)
-            
+            cursor.insertText(stripped_text, format)
+
             # Ensure a prompt is shown after errors
             if stripped_text.strip().endswith(">>>") or stripped_text.endswith("... "):
                 # Already has a prompt, don't add another
@@ -357,7 +360,6 @@ class TerminalWidget(QWidget):
     
     def send_command(self):
         """Send the command from the input line to the terminal process."""
-        from PyQt6.QtWidgets import QApplication
         
         if self.process.state() == QProcess.ProcessState.Running:
             command = self.input.text()
@@ -388,12 +390,12 @@ class TerminalWidget(QWidget):
                 # Check for multi-line Ruby code
                 if (command.strip().endswith("do") or 
                     command.strip().endswith("{") or 
-                    self.in_python_block):
-                    self.in_python_block = True
+                    self.in_ruby_block):
+                    self.in_ruby_block = True
                     prompt = ".. "  # Ruby continuation prompt
                 else:
                     # Regular Ruby prompt
-                    self.in_python_block = False
+                    self.in_ruby_block = False
             
             # Append newline for execution
             command_with_nl = command + "\n"
@@ -451,7 +453,6 @@ class TerminalWidget(QWidget):
     
     def run_command(self, command):
         """Run a specific command in the terminal."""
-        from PyQt6.QtWidgets import QApplication
         
         # Make sure terminal is running
         if self.process.state() != QProcess.ProcessState.Running:
@@ -542,7 +543,7 @@ class TerminalWidget(QWidget):
     
     def show_context_menu(self, pos):
         """Show context menu for the terminal output."""
-        from PyQt6.QtWidgets import QMenu, QApplication
+        from PyQt6.QtWidgets import QMenu
         from PyQt6.QtGui import QAction
         
         menu = QMenu()
@@ -567,7 +568,6 @@ class TerminalWidget(QWidget):
     
     def clear_terminal(self):
         """Clear the terminal output."""
-        from PyQt6.QtWidgets import QApplication
         
         # Clear the output
         self.output.clear()
@@ -613,7 +613,6 @@ class TerminalWidget(QWidget):
     
     def paste_clipboard(self):
         """Paste clipboard content to input line."""
-        from PyQt6.QtWidgets import QApplication
         
         # Get clipboard content
         clipboard = QApplication.clipboard()

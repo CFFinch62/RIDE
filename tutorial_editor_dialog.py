@@ -1,14 +1,15 @@
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QPushButton,
-                            QLabel, QLineEdit, QTextEdit, QListWidget, QMessageBox)
+                            QLabel, QLineEdit, QTextEdit, QListWidget, QListWidgetItem, QMessageBox)
 from PyQt6.QtCore import Qt
 import json
-import os
+from tutorial_manager import TutorialManager
 
 class TutorialEditorDialog(QDialog):
     def __init__(self, parent=None, tutorial_name=None):
         super().__init__(parent)
         self.tutorial_name = tutorial_name
         self.settings_manager = parent.settings_manager if parent else None
+        self.tutorial_manager = TutorialManager()
         self.setWindowTitle("Create Tutorial" if not tutorial_name else "Edit Tutorial")
         self.setMinimumWidth(800)
         self.setMinimumHeight(600)
@@ -128,7 +129,7 @@ class TutorialEditorDialog(QDialog):
                 padding: 5px;
             }
         """)
-        self.step_action_input.setPlaceholderText("none, highlight_areas, highlight_button, select_problem")
+        self.step_action_input.setPlaceholderText("none, highlight_areas, highlight_button, set_code")
         step_action_layout.addWidget(self.step_action_input)
         step_editor_layout.addLayout(step_action_layout)
         
@@ -174,20 +175,8 @@ class TutorialEditorDialog(QDialog):
     def load_tutorial_dialog(self):
         """Show a dialog to select and load an existing tutorial."""
         try:
-            # Get the tutorials directory
-            tutorials_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tutorials")
-            if not os.path.exists(tutorials_dir):
-                QMessageBox.warning(self, "Warning", "No tutorials directory found")
-                return
-                
-            # Get all JSON files in the tutorials directory
-            tutorials = []
-            for file in os.listdir(tutorials_dir):
-                if file.endswith('.json'):
-                    # Remove the .json extension to get the tutorial name
-                    tutorial_name = file[:-5]
-                    tutorials.append(tutorial_name)
-                    
+            tutorials = list(self.tutorial_manager.load_tutorials().keys())
+
             if not tutorials:
                 QMessageBox.warning(self, "Warning", "No tutorials found")
                 return
@@ -242,39 +231,32 @@ class TutorialEditorDialog(QDialog):
 
     def load_tutorial(self):
         """Load an existing tutorial for editing."""
-        try:
-            # Load the tutorial file
-            tutorial_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tutorials", f"{self.tutorial_name}.json")
-            if not os.path.exists(tutorial_path):
-                QMessageBox.warning(self, "Error", f"Tutorial file not found: {tutorial_path}")
-                return
-                
-            with open(tutorial_path, 'r') as f:
-                tutorial_data = json.load(f)
-            
-            # Set the title
-            self.title_input.setText(tutorial_data.get("title", ""))
-            
-            # Clear and populate the steps list
-            self.steps_list.clear()
-            for step in tutorial_data.get("steps", []):
-                self.steps_list.addItem(step.get("title", "Untitled Step"))
-                
-            # Select the first step if available
-            if self.steps_list.count() > 0:
-                self.steps_list.setCurrentRow(0)
-                
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to load tutorial: {str(e)}")
+        tutorial_data = self.tutorial_manager.get_tutorial(self.tutorial_name)
+        if not tutorial_data:
+            QMessageBox.warning(self, "Error", f"Tutorial not found: {self.tutorial_name}")
+            return
+
+        # Set the title
+        self.title_input.setText(tutorial_data.get("title", ""))
+
+        # Clear and populate the steps list, storing each step's full data on its item
+        self.steps_list.clear()
+        for step in tutorial_data.get("steps", []):
+            item = QListWidgetItem(step.get("title", "Untitled Step"))
+            item.setData(Qt.ItemDataRole.UserRole, step)
+            self.steps_list.addItem(item)
+
+        # Select the first step if available
+        if self.steps_list.count() > 0:
+            self.steps_list.setCurrentRow(0)
 
     def add_step(self):
         """Add a new step to the tutorial."""
-        self.steps_list.addItem("New Step")
-        self.steps_list.setCurrentRow(self.steps_list.count() - 1)
-        self.step_title_input.clear()
-        self.step_content_input.clear()
-        self.step_action_input.clear()
-        self.step_params_input.clear()
+        new_step = {"title": "New Step", "content": "", "action": "none", "params": {}}
+        item = QListWidgetItem(new_step["title"])
+        item.setData(Qt.ItemDataRole.UserRole, new_step)
+        self.steps_list.addItem(item)
+        self.steps_list.setCurrentItem(item)
 
     def delete_step(self):
         """Delete the selected step."""
@@ -286,101 +268,67 @@ class TutorialEditorDialog(QDialog):
         """Load the selected step for editing."""
         if current is None:
             return
-            
-        try:
-            # Load the tutorial file
-            tutorial_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tutorials", f"{self.tutorial_name}.json")
-            if not os.path.exists(tutorial_path):
-                return
-                
-            with open(tutorial_path, 'r') as f:
-                tutorial_data = json.load(f)
-            
-            # Get the step index
-            step_index = self.steps_list.row(current)
-            if step_index < len(tutorial_data.get("steps", [])):
-                step = tutorial_data["steps"][step_index]
-                self.step_title_input.setText(step.get("title", ""))
-                self.step_content_input.setPlainText(step.get("content", ""))
-                self.step_action_input.setText(step.get("action", "none"))
-                self.step_params_input.setText(json.dumps(step.get("params", {})))
-                
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to load step: {str(e)}")
+
+        step = current.data(Qt.ItemDataRole.UserRole) or {}
+        self.step_title_input.setText(step.get("title", ""))
+        self.step_content_input.setPlainText(step.get("content", ""))
+        self.step_action_input.setText(step.get("action", "none"))
+        self.step_params_input.setText(json.dumps(step.get("params", {})))
 
     def save_step(self):
         """Save the current step."""
-        current_row = self.steps_list.currentRow()
-        if current_row < 0:
+        current_item = self.steps_list.currentItem()
+        if current_item is None:
             return
-            
+
         # Get step data
         title = self.step_title_input.text().strip()
         content = self.step_content_input.toPlainText().strip()
-        action = self.step_action_input.text().strip()
-        
+        action = self.step_action_input.text().strip() or "none"
+
         # Parse params if provided
         params = {}
         params_text = self.step_params_input.text().strip()
         if params_text:
             try:
                 params = json.loads(params_text)
-            except:
+            except json.JSONDecodeError:
                 QMessageBox.warning(self, "Warning", "Invalid params format. Use JSON format.")
                 return
-        
+
         # Update the step in the list
-        self.steps_list.item(current_row).setText(title)
+        current_item.setText(title)
+        current_item.setData(Qt.ItemDataRole.UserRole, {
+            "title": title,
+            "content": content,
+            "action": action,
+            "params": params
+        })
 
     def save_tutorial(self):
         """Save the tutorial and close the dialog."""
         name = self.name_input.text().strip()
         title = self.title_input.text().strip()
-        
+
         if not name:
             QMessageBox.warning(self, "Warning", "Please enter a tutorial name")
             return
-            
+
         if not title:
             QMessageBox.warning(self, "Warning", "Please enter a tutorial title")
             return
-            
-        # Collect all steps
+
+        # Collect all steps, preferring each item's saved data
         steps = []
         for i in range(self.steps_list.count()):
             item = self.steps_list.item(i)
-            steps.append({
+            step = item.data(Qt.ItemDataRole.UserRole) or {
                 "title": item.text(),
-                "content": "",  # This would be filled with actual content
-                "action": "none"
-            })
-        
-        # Create tutorial data
-        tutorial_data = {
-            "title": title,
-            "steps": steps
-        }
-        
-        # Save to individual tutorial file
-        try:
-            # Ensure tutorials directory exists
-            tutorials_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tutorials")
-            os.makedirs(tutorials_dir, exist_ok=True)
-            
-            # Save the tutorial file
-            tutorial_path = os.path.join(tutorials_dir, f"{name}.json")
-            with open(tutorial_path, 'w') as f:
-                json.dump(tutorial_data, f, indent=4)
-                
-            self.accept()
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to save tutorial: {str(e)}")
+                "content": "",
+                "action": "none",
+                "params": {}
+            }
+            steps.append(step)
 
-    def show_tutorial_editor_dialog(self):
-        """Show the tutorial editor dialog."""
-        from tutorial_editor_dialog import TutorialEditorDialog
-        
-        # Initialize the tutorial editor dialog
-        dialog = TutorialEditorDialog(self)
-        dialog.setWindowTitle("Ruby Tutorial Editor")
-        dialog.exec() 
+        self.tutorial_manager.add_tutorial(name, title, steps)
+        self.accept()

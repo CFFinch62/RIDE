@@ -1,5 +1,5 @@
 """
-FileTreeWidget - A hierarchical file browser widget for PyDE
+FileTreeWidget - A hierarchical file browser widget for RIDE
 
 This widget displays a directory structure with files and folders in a tree view,
 allowing navigation and management of the entire project file structure.
@@ -10,8 +10,8 @@ from PyQt6.QtWidgets import (
     QMessageBox, QVBoxLayout, QWidget, QHBoxLayout,
     QPushButton
 )
-from PyQt6.QtCore import Qt, QDir, pyqtSignal, QModelIndex, QFile
-from PyQt6.QtGui import QIcon, QAction, QStandardItemModel, QStandardItem
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QStandardItemModel, QStandardItem
 import os
 import shutil
 import time
@@ -200,9 +200,8 @@ class FileTreeWidget(QWidget):
         elif action == delete_action:
             self.delete_selected(index)
 
-    def create_new_file(self, parent_dir=None):
-        """Create a new file."""
-        # Determine parent directory
+    def resolve_parent_dir(self, parent_dir):
+        """Resolve the parent directory for a new file/folder from the current selection."""
         if parent_dir is None:
             indexes = self.tree_view.selectedIndexes()
             if indexes:
@@ -219,6 +218,12 @@ class FileTreeWidget(QWidget):
         # Make sure parent_dir is actually a string path, not a boolean
         if not isinstance(parent_dir, (str, bytes, os.PathLike)):
             parent_dir = self.current_project_path
+
+        return parent_dir
+
+    def create_new_file(self, parent_dir=None):
+        """Create a new file."""
+        parent_dir = self.resolve_parent_dir(parent_dir)
 
         # Get file name from user
         name, ok = QInputDialog.getText(
@@ -246,21 +251,16 @@ class FileTreeWidget(QWidget):
                 if reply != QMessageBox.StandardButton.Yes:
                     return
 
-            # Create the file with default Python template if it's a Python file
+            # Create the file with a default Ruby template if it's a Ruby file
             with open(file_path, 'w') as f:
-                if name.endswith('.py'):
-                    f.write(f'''"""
-PyDE - Python Development Environment
+                if name.endswith('.rb'):
+                    f.write(f'''# Created: {time.strftime("%Y-%m-%d")}
 
-Created: {time.strftime("%Y-%m-%d")}
-"""
+def main
+  puts "Hello, world!"
+end
 
-def main():
-    """Main function."""
-    print("Hello, world!")
-
-if __name__ == "__main__":
-    main()
+main
 ''')
 
             # Notify of change
@@ -272,23 +272,7 @@ if __name__ == "__main__":
 
     def create_new_folder(self, parent_dir=None):
         """Create a new folder."""
-        # Determine parent directory
-        if parent_dir is None:
-            indexes = self.tree_view.selectedIndexes()
-            if indexes:
-                item = self.model.itemFromIndex(indexes[0])
-                path = item.data(Qt.ItemDataRole.UserRole)
-                if os.path.isdir(path):
-                    parent_dir = path
-                else:
-                    # If a file is selected, use its directory
-                    parent_dir = os.path.dirname(path)
-            else:
-                parent_dir = self.current_project_path
-
-        # Make sure parent_dir is actually a string path, not a boolean
-        if not isinstance(parent_dir, (str, bytes, os.PathLike)):
-            parent_dir = self.current_project_path
+        parent_dir = self.resolve_parent_dir(parent_dir)
 
         # Get folder name from user
         name, ok = QInputDialog.getText(

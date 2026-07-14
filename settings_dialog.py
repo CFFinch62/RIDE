@@ -1,9 +1,8 @@
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
+from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                             QComboBox, QSpinBox, QPushButton, QColorDialog,
                             QGroupBox, QFormLayout, QScrollArea, QWidget,
-                            QGridLayout, QFileDialog, QMessageBox, QLineEdit)
-from PyQt6.QtGui import QFont, QFontDatabase, QColor
-from PyQt6.QtCore import Qt
+                            QGridLayout, QMessageBox, QLineEdit)
+from PyQt6.QtGui import QFontDatabase, QColor
 import json
 import os
 
@@ -11,8 +10,8 @@ class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Settings")
-        self.setMinimumWidth(1150)  # Reduced by 50 pixels from 1200
-        self.setMinimumHeight(600)  # Keep the same height
+        self.setMinimumWidth(1150)
+        self.setMinimumHeight(600)
         
         # Create main layout
         layout = QVBoxLayout(self)
@@ -241,25 +240,21 @@ class SettingsDialog(QDialog):
                             settings['syntax_highlighting'] = {}
                         settings['syntax_highlighting'][color_type] = color_hex
                         parent.settings_manager.set_settings(settings)
-                        parent.settings_manager.save_settings()
-                        print(f"Updated settings manager with new {color_type} color: {color_hex}")  # Debug print
-                    
+
                     # Update the highlighter
                     if hasattr(parent, 'highlighter'):
                         parent.highlighter.update_highlighting_rules()
                         parent.highlighter.rehighlight()
-                        print(f"Updated main editor highlighter with new {color_type} color")  # Debug print
-                    
+
                     # Also update the helper editor highlighter
                     if hasattr(parent, 'helpers_highlighter'):
                         parent.helpers_highlighter.update_highlighting_rules()
                         parent.helpers_highlighter.rehighlight()
-                        print(f"Updated helper editor highlighter with new {color_type} color")  # Debug print
             
     def get_settings(self):
         """Get all settings from the dialog."""
         settings = {
-            "problem_text": {
+            "file_browser": {
                 "font_family": self.problem_font_family.currentText(),
                 "font_size": self.problem_font_size.value(),
                 "text_color": self.current_colors.get("problem_text", "#000000"),
@@ -303,9 +298,9 @@ class SettingsDialog(QDialog):
         
     def set_settings(self, settings):
         """Set all settings in the dialog."""
-        # Set problem text settings
-        if "problem_text" in settings:
-            problem = settings["problem_text"]
+        # Set file browser settings
+        if "file_browser" in settings:
+            problem = settings["file_browser"]
             self.problem_font_family.setCurrentText(problem.get("font_family", "Arial"))
             self.problem_font_size.setValue(problem.get("font_size", 12))
             self.problem_text_color.setStyleSheet(f"background-color: {problem.get('text_color', '#000000')}")
@@ -381,15 +376,13 @@ class SettingsDialog(QDialog):
         # Get the themes directory
         current_dir = os.path.dirname(os.path.abspath(__file__))
         themes_dir = os.path.join(current_dir, "themes")
-        print(f"Creating themes directory at: {themes_dir}")  # Debug print
-        
+
         try:
             os.makedirs(themes_dir, exist_ok=True)
             # Create filename from theme name
             filename = f"{theme_name.lower().replace(' ', '_')}.json"
             file_path = os.path.join(themes_dir, filename)
-            print(f"Saving theme to: {file_path}")  # Debug print
-            
+
             with open(file_path, 'w') as f:
                 json.dump(theme, f, indent=4)
             QMessageBox.information(self, "Success", f"Theme '{theme_name}' saved successfully!\nLocation: {file_path}")
@@ -401,16 +394,14 @@ class SettingsDialog(QDialog):
         # Get the themes directory
         current_dir = os.path.dirname(os.path.abspath(__file__))
         themes_dir = os.path.join(current_dir, "themes")
-        print(f"Looking for themes in: {themes_dir}")  # Debug print
-        
+
         try:
             # Create themes directory if it doesn't exist
             os.makedirs(themes_dir, exist_ok=True)
-            
+
             # Get list of theme files
             theme_files = [f for f in os.listdir(themes_dir) if f.endswith('.json')]
-            print(f"Found theme files: {theme_files}")  # Debug print
-            
+
             if not theme_files:
                 QMessageBox.information(
                     self, 
@@ -442,9 +433,7 @@ class SettingsDialog(QDialog):
                         theme_name = theme.get('name', theme_file[:-5])
                         theme_names.append(theme_name)
                         theme_data[theme_name] = theme
-                        print(f"Loaded theme '{theme_name}' from {theme_file}")  # Debug print
-                except Exception as e:
-                    print(f"Error loading theme {theme_file}: {str(e)}")  # Debug print
+                except Exception:
                     theme_names.append(theme_file[:-5])
             
             theme_list.addItems(theme_names)
@@ -464,21 +453,18 @@ class SettingsDialog(QDialog):
             
             if theme_dialog.exec() == QDialog.DialogCode.Accepted:
                 selected_theme_name = theme_list.currentText()
-                print(f"Selected theme: {selected_theme_name}")  # Debug print
-                
+
                 if selected_theme_name in theme_data:
                     theme = theme_data[selected_theme_name]
-                    print(f"Applying theme colors: {theme['colors']}")  # Debug print
-                    
+
                     # Update colors in the dialog
                     for element, color in theme['colors'].items():
-                        if element in ["keywords", "strings", "numbers", "comments", 
+                        if element in ["keywords", "strings", "numbers", "comments",
                                      "operators", "functions", "punctuation"]:
                             button = getattr(self, f"{element}_color")
                             button.setStyleSheet(f"background-color: {color}")
                             self.current_colors[element] = color
-                            print(f"Set {element} color to {color}")  # Debug print
-                    
+
                     # Get the parent window to access the code editor
                     parent = self.parent()
                     if parent and hasattr(parent, 'code_editor'):
@@ -489,27 +475,38 @@ class SettingsDialog(QDialog):
                                 settings['syntax_highlighting'] = {}
                             settings['syntax_highlighting'].update(theme['colors'])
                             parent.settings_manager.set_settings(settings)
-                            parent.settings_manager.save_settings()
-                            print("Updated settings manager with new colors")  # Debug print
-                        
+
                         # Update the highlighter
                         if hasattr(parent, 'highlighter'):
                             parent.highlighter.update_highlighting_rules()
                             parent.highlighter.rehighlight()
-                            print("Updated main editor highlighter")  # Debug print
-                        
+
                         # Also update the helper editor highlighter
                         if hasattr(parent, 'helpers_highlighter'):
                             parent.helpers_highlighter.update_highlighting_rules()
                             parent.helpers_highlighter.rehighlight()
-                            print("Updated helper editor highlighter")  # Debug print
-                    
+
                     QMessageBox.information(self, "Success", f"Theme '{theme['name']}' loaded successfully!")
                 else:
                     QMessageBox.critical(self, "Error", f"Could not find theme data for '{selected_theme_name}'")
         except Exception as e:
-            print(f"Error in load_theme: {str(e)}")  # Debug print
-            QMessageBox.critical(self, "Error", f"Failed to access themes directory: {str(e)}") 
+            QMessageBox.critical(self, "Error", f"Failed to access themes directory: {str(e)}")
+
+    def make_password_toggle(self, line_edit):
+        """Create a Show/Hide button that toggles a password field's echo mode."""
+        button = QPushButton("Show")
+        button.setCheckable(True)
+
+        def toggle(checked):
+            if checked:
+                line_edit.setEchoMode(QLineEdit.EchoMode.Normal)
+                button.setText("Hide")
+            else:
+                line_edit.setEchoMode(QLineEdit.EchoMode.Password)
+                button.setText("Show")
+
+        button.toggled.connect(toggle)
+        return button
 
     def change_tutorial_password(self):
         """Change the tutorial password after verifying the current password."""
@@ -536,16 +533,7 @@ class SettingsDialog(QDialog):
         current_layout.addWidget(current_input)
         
         # Show/hide current password
-        show_current = QPushButton("Show")
-        show_current.setCheckable(True)
-        def toggle_current(checked):
-            if checked:
-                current_input.setEchoMode(QLineEdit.EchoMode.Normal)
-                show_current.setText("Hide")
-            else:
-                current_input.setEchoMode(QLineEdit.EchoMode.Password)
-                show_current.setText("Show")
-        show_current.toggled.connect(toggle_current)
+        show_current = self.make_password_toggle(current_input)
         current_layout.addWidget(show_current)
         
         layout.addLayout(current_layout)
@@ -558,16 +546,7 @@ class SettingsDialog(QDialog):
         new_layout.addWidget(new_input)
         
         # Show/hide new password
-        show_new = QPushButton("Show")
-        show_new.setCheckable(True)
-        def toggle_new(checked):
-            if checked:
-                new_input.setEchoMode(QLineEdit.EchoMode.Normal)
-                show_new.setText("Hide")
-            else:
-                new_input.setEchoMode(QLineEdit.EchoMode.Password)
-                show_new.setText("Show")
-        show_new.toggled.connect(toggle_new)
+        show_new = self.make_password_toggle(new_input)
         new_layout.addWidget(show_new)
         
         layout.addLayout(new_layout)
@@ -580,16 +559,7 @@ class SettingsDialog(QDialog):
         confirm_layout.addWidget(confirm_input)
         
         # Show/hide confirm password
-        show_confirm = QPushButton("Show")
-        show_confirm.setCheckable(True)
-        def toggle_confirm(checked):
-            if checked:
-                confirm_input.setEchoMode(QLineEdit.EchoMode.Normal)
-                show_confirm.setText("Hide")
-            else:
-                confirm_input.setEchoMode(QLineEdit.EchoMode.Password)
-                show_confirm.setText("Show")
-        show_confirm.toggled.connect(toggle_confirm)
+        show_confirm = self.make_password_toggle(confirm_input)
         confirm_layout.addWidget(show_confirm)
         
         layout.addLayout(confirm_layout)
